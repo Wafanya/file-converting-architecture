@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document Conversion — Demo</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --border: #2d3f56;
+      --text: #e8eef7;
+      --muted: #8ba3c7;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.45);
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --orange: #f97316;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #152030 0%, var(--bg) 100%);
+    }
+
+    header h1 { font-size: 1.35rem; font-weight: 600; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+
+    main {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 1.25rem;
+      padding: 1.25rem 2rem 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .panel h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    /* ── Architecture diagram ── */
+    .diagram-wrap {
+      position: relative;
+      min-height: 420px;
+      background: radial-gradient(ellipse at 50% 0%, #1e2d42 0%, var(--surface) 70%);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .diagram-wrap svg {
+      width: 100%;
+      height: 420px;
+      display: block;
+    }
+
+    .node rect {
+      fill: var(--surface2);
+      stroke: var(--border);
+      stroke-width: 1.5;
+      transition: stroke 0.3s, filter 0.3s;
+    }
+
+    .node.active rect {
+      stroke: var(--accent);
+      filter: drop-shadow(0 0 10px var(--accent-glow));
+    }
+
+    .node.done rect { stroke: var(--green); filter: drop-shadow(0 0 8px rgba(34,197,94,0.4)); }
+    .node.error rect { stroke: var(--red); }
+
+    .node text {
+      fill: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      text-anchor: middle;
+    }
+
+    .node .sub {
+      fill: var(--muted);
+      font-size: 9px;
+      font-weight: 400;
+    }
+
+    .edge {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 1.5;
+      opacity: 0.5;
+      transition: opacity 0.3s, stroke 0.3s;
+    }
+
+    .edge.active {
+      stroke: var(--accent);
+      opacity: 1;
+      stroke-dasharray: 8 4;
+      animation: dash 0.6s linear infinite;
+    }
+
+    .edge.done { stroke: var(--green); opacity: 0.8; }
+
+    @keyframes dash {
+      to { stroke-dashoffset: -12; }
+    }
+
+    .pulse {
+      fill: var(--accent);
+      opacity: 0;
+    }
+
+    .pulse.run {
+      animation: pulse-travel 1.2s ease-in-out forwards;
+    }
+
+    @keyframes pulse-travel {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ── Form ── */
+    .form-row { margin-bottom: 1rem; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="file"],
+    select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 0.6rem 0.75rem;
+      font-size: 0.9rem;
+    }
+
+    button {
+      width: 100%;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    button:hover:not(:disabled) { opacity: 0.9; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 0.75rem;
+    }
+
+    .status-badge.idle { background: var(--surface2); color: var(--muted); }
+    .status-badge.pending { background: rgba(234,179,8,0.15); color: var(--yellow); }
+    .status-badge.in_progress { background: rgba(59,130,246,0.15); color: var(--accent); }
+    .status-badge.done { background: rgba(34,197,94,0.15); color: var(--green); }
+    .status-badge.failed { background: rgba(239,68,68,0.15); color: var(--red); }
+
+    .job-id {
+      font-family: ui-monospace, monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      word-break: break-all;
+      margin-top: 0.5rem;
+    }
+
+    /* ── Service health ── */
+    .health-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+    .health-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface2);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.error { background: var(--red); }
+
+    /* ── Event log ── */
+    .log {
+      max-height: 220px;
+      overflow-y: auto;
+      font-family: ui-monospace, monospace;
+      font-size: 0.72rem;
+      background: #0a0e14;
+      border-radius: 8px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+    }
+
+    .log-entry {
+      padding: 0.2rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      color: var(--muted);
+    }
+
+    .log-entry .time { color: #556; margin-right: 0.4rem; }
+    .log-entry.info { color: var(--accent); }
+    .log-entry.success { color: var(--green); }
+    .log-entry.warn { color: var(--yellow); }
+    .log-entry.error { color: var(--red); }
+
+    .steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 1rem;
+    }
+
+    .step-chip {
+      font-size: 0.7rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+
+    .step-chip.active { border-color: var(--accent); color: var(--accent); }
+    .step-chip.done { border-color: var(--green); color: var(--green); }
+
+    .download-link {
+      display: inline-block;
+      margin-top: 0.75rem;
+      color: var(--green);
+      font-size: 0.85rem;
+      text-decoration: none;
+    }
+    .download-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Document Conversion — інтерактивна demo</h1>
+    <p>Завантажте файл і спостерігайте, як запити проходять через мікросервіси</p>
+  </header>
+
+  <main>
+    <section>
+      <div class="panel" style="margin-bottom:1.25rem">
+        <h2>Архітектура системи</h2>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 720 420" id="diagram">
+            <defs>
+              <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#3b82f6" />
+              </marker>
+            </defs>
+
+            <!-- Edges -->
+            <path id="edge-client-api" class="edge" d="M 90 210 L 175 210" marker-end="url(#arrow)" />
+            <path id="edge-api-db" class="edge" d="M 265 175 L 340 120" />
+            <path id="edge-api-redis" class="edge" d="M 265 210 L 380 210" />
+            <path id="edge-redis-conv" class="edge" d="M 460 210 L 545 210" />
+            <path id="edge-conv-cc" class="edge" d="M 635 175 L 635 100" />
+            <path id="edge-conv-db" class="edge" d="M 590 175 L 400 120" />
+            <path id="edge-conv-redis-up" class="edge" d="M 590 230 L 460 230" />
+            <path id="edge-redis-notif" class="edge" d="M 420 250 L 420 310 L 545 310" />
+            <path id="edge-notif-client" class="edge" d="M 635 310 L 90 310" marker-end="url(#arrow)" />
+
+            <!-- Pulse circles (animated via JS) -->
+            <circle id="pulse-client-api" class="pulse" r="5" cx="90" cy="210" />
+            <circle id="pulse-api-db" class="pulse" r="5" cx="265" cy="175" />
+            <circle id="pulse-api-redis" class="pulse" r="5" cx="265" cy="210" />
+            <circle id="pulse-redis-conv" class="pulse" r="5" cx="460" cy="210" />
+            <circle id="pulse-conv-cc" class="pulse" r="5" cx="635" cy="175" />
+            <circle id="pulse-notif-client" class="pulse" r="5" cx="635" cy="310" />
+
+            <!-- Nodes -->
+            <g class="node" id="node-client" transform="translate(20,185)">
+              <rect width="70" height="50" rx="8" />
+              <text x="35" y="22">Клієнт</text>
+              <text class="sub" x="35" y="38">Browser</text>
+            </g>
+
+            <g class="node" id="node-api" transform="translate(175,185)">
+              <rect width="90" height="50" rx="8" />
+              <text x="45" y="22">API Gateway</text>
+              <text class="sub" x="45" y="38">:3000</text>
+            </g>
+
+            <g class="node" id="node-db" transform="translate(340,85)">
+              <rect width="100" height="50" rx="8" />
+              <text x="50" y="22">PostgreSQL</text>
+              <text class="sub" x="50" y="38">стан job</text>
+            </g>
+
+            <g class="node" id="node-redis" transform="translate(380,185)">
+              <rect width="80" height="50" rx="8" />
+              <text x="40" y="22">Redis</text>
+              <text class="sub" x="40" y="38">Pub/Sub</text>
+            </g>
+
+            <g class="node" id="node-conv" transform="translate(545,185)">
+              <rect width="90" height="50" rx="8" />
+              <text x="45" y="22">Conversion</text>
+              <text class="sub" x="45" y="38">:3001</text>
+            </g>
+
+            <g class="node" id="node-cc" transform="translate(595,50)">
+              <rect width="80" height="50" rx="8" />
+              <text x="40" y="22">CloudConvert</text>
+              <text class="sub" x="40" y="38">external</text>
+            </g>
+
+            <g class="node" id="node-notif" transform="translate(545,285)">
+              <rect width="90" height="50" rx="8" />
+              <text x="45" y="22">Notification</text>
+              <text class="sub" x="45" y="38">:3002 SSE</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="steps" id="stepChips">
+          <span class="step-chip" data-step="upload">1. Upload</span>
+          <span class="step-chip" data-step="db">2. PostgreSQL</span>
+          <span class="step-chip" data-step="redis-created">3. job.created</span>
+          <span class="step-chip" data-step="convert">4. Conversion</span>
+          <span class="step-chip" data-step="cloudconvert">5. CloudConvert</span>
+          <span class="step-chip" data-step="redis-updated">6. job.updated</span>
+          <span class="step-chip" data-step="sse">7. SSE push</span>
+          <span class="step-chip" data-step="result">8. Result</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Журнал подій</h2>
+        <div class="log" id="eventLog"></div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="panel" style="margin-bottom:1.25rem">
+        <h2>Новий conversion job</h2>
+        <div class="form-row">
+          <label for="file">Файл</label>
+          <input type="file" id="file" accept=".docx,.doc,.pdf,.png,.jpg,.jpeg,.txt" />
+        </div>
+        <div class="form-row">
+          <label for="targetFormat">Цільовий формат</label>
+          <select id="targetFormat">
+            <option value="pdf">pdf</option>
+            <option value="docx">docx</option>
+            <option value="png">png</option>
+            <option value="jpg">jpg</option>
+          </select>
+        </div>
+        <button id="submitBtn">Конвертувати</button>
+        <div id="statusArea"></div>
+        <div class="job-id" id="jobIdDisplay"></div>
+        <a class="download-link" id="downloadLink" href="#" style="display:none">Завантажити результат</a>
+      </div>
+
+      <div class="panel">
+        <h2>Статус сервісів</h2>
+        <div class="health-list" id="healthList">
+          <div class="health-item"><span>Завантаження...</span><span class="dot"></span></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const API_BASE = window.location.origin;
+    const NOTIF_BASE = 'http://localhost:3002';
+
+    const logEl = document.getElementById('eventLog');
+    const statusArea = document.getElementById('statusArea');
+    const jobIdDisplay = document.getElementById('jobIdDisplay');
+    const downloadLink = document.getElementById('downloadLink');
+    const submitBtn = document.getElementById('submitBtn');
+
+    let pollTimer = null;
+    let sseSource = null;
+
+    function ts() {
+      return new Date().toLocaleTimeString('uk-UA');
+    }
+
+    function log(msg, type = '') {
+      const el = document.createElement('div');
+      el.className = `log-entry ${type}`;
+      el.innerHTML = `<span class="time">${ts()}</span>${msg}`;
+      logEl.prepend(el);
+    }
+
+    function setNodeState(id, state) {
+      const node = document.getElementById(id);
+      if (!node) return;
+      node.classList.remove('active', 'done', 'error');
+      if (state) node.classList.add(state);
+    }
+
+    function setEdgeActive(id, active, done = false) {
+      const edge = document.getElementById(id);
+      if (!edge) return;
+      edge.classList.toggle('active', active);
+      edge.classList.toggle('done', done);
+    }
+
+    function setStep(step, state) {
+      const chip = document.querySelector(`[data-step="${step}"]`);
+      if (!chip) return;
+      chip.classList.remove('active', 'done');
+      if (state) chip.classList.add(state);
+    }
+
+    function animatePulse(id, pathFrom, pathTo, duration = 1200) {
+      const pulse = document.getElementById(id);
+      if (!pulse) return;
+      pulse.classList.remove('run');
+      void pulse.offsetWidth;
+      pulse.classList.add('run');
+      if (pathFrom && pathTo) {
+        pulse.setAttribute('cx', pathFrom.x);
+        pulse.setAttribute('cy', pathFrom.y);
+        const start = performance.now();
+        function frame(now) {
+          const t = Math.min((now - start) / duration, 1);
+          pulse.setAttribute('cx', pathFrom.x + (pathTo.x - pathFrom.x) * t);
+          pulse.setAttribute('cy', pathFrom.y + (pathTo.y - pathFrom.y) * t);
+          if (t < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+    }
+
+    function resetDiagram() {
+      ['node-client','node-api','node-db','node-redis','node-conv','node-cc','node-notif'].forEach(id => setNodeState(id, ''));
+      document.querySelectorAll('.edge').forEach(e => e.classList.remove('active','done'));
+      document.querySelectorAll('.step-chip').forEach(c => c.classList.remove('active','done'));
+    }
+
+    function renderStatus(status, jobId) {
+      const labels = {
+        idle: 'Очікування',
+        pending: 'pending — job створено',
+        in_progress: 'in_progress — конвертація',
+        done: 'done — готово!',
+        failed: 'failed — помилка',
+      };
+      statusArea.innerHTML = `<span class="status-badge ${status}">${labels[status] || status}</span>`;
+      if (jobId) jobIdDisplay.textContent = `jobId: ${jobId}`;
+    }
+
+    async function checkHealth() {
+      const list = document.getElementById('healthList');
+      try {
+        const res = await fetch(`${API_BASE}/demo/services-health`);
+        const data = await res.json();
+        list.innerHTML = data.services.map(s => `
+          <div class="health-item">
+            <span>${s.name} <span style="color:var(--muted)">:${s.port}</span></span>
+            <span class="dot ${s.status === 'ok' ? 'ok' : 'error'}"></span>
+          </div>
+        `).join('');
+      } catch {
+        list.innerHTML = '<div class="health-item"><span>API недоступний</span><span class="dot error"></span></div>';
+      }
+    }
+
+    function connectSSE(jobId) {
+      if (sseSource) sseSource.close();
+      const url = `${NOTIF_BASE}/conversions/${jobId}/events`;
+      log(`Підключення SSE → ${url}`, 'info');
+
+      try {
+        sseSource = new EventSource(url);
+
+        sseSource.addEventListener('status', (e) => {
+          const data = JSON.parse(e.data);
+          log(`SSE status: ${data.status}`, 'info');
+          setStep('sse', 'active');
+          setNodeState('node-notif', 'active');
+          setEdgeActive('edge-notif-client', true);
+          renderStatus(data.status, jobId);
+        });
+
+        sseSource.addEventListener('completed', (e) => {
+          const data = JSON.parse(e.data);
+          log(`SSE completed! ${data.downloadUrl || ''}`, 'success');
+          setStep('sse', 'done');
+          setStep('result', 'done');
+          setNodeState('node-notif', 'done');
+          setEdgeActive('edge-notif-client', false, true);
+          animatePulse('pulse-notif-client', {x:635,y:310}, {x:90,y:310});
+          renderStatus('done', jobId);
+          if (data.downloadUrl) {
+            downloadLink.href = data.downloadUrl;
+            downloadLink.style.display = 'inline-block';
+          }
+          sseSource.close();
+        });
+
+        sseSource.addEventListener('failed', (e) => {
+          const data = JSON.parse(e.data);
+          log(`SSE failed: ${data.error}`, 'error');
+          renderStatus('failed', jobId);
+          sseSource.close();
+        });
+
+        sseSource.onerror = () => {
+          log('SSE недоступний (Notification Service — Фаза 4). Використовуємо polling.', 'warn');
+          sseSource.close();
+        };
+      } catch (err) {
+        log(`SSE помилка: ${err.message}`, 'warn');
+      }
+    }
+
+    async function pollStatus(jobId) {
+      try {
+        const res = await fetch(`${API_BASE}/conversions/${jobId}/status`);
+        const data = await res.json();
+        renderStatus(data.status, jobId);
+
+        if (data.status === 'pending') {
+          setStep('convert', 'active');
+          setNodeState('node-conv', 'active');
+          setEdgeActive('edge-redis-conv', true);
+        }
+
+        if (data.status === 'in_progress') {
+          setStep('convert', 'done');
+          setStep('cloudconvert', 'active');
+          setNodeState('node-conv', 'active');
+          setNodeState('node-cc', 'active');
+          setEdgeActive('edge-conv-cc', true);
+          animatePulse('pulse-conv-cc', {x:635,y:175}, {x:635,y:100});
+        }
+
+        if (data.status === 'done') {
+          clearInterval(pollTimer);
+          setStep('cloudconvert', 'done');
+          setStep('redis-updated', 'done');
+          setStep('result', 'done');
+          setNodeState('node-conv', 'done');
+          setNodeState('node-cc', 'done');
+          setNodeState('node-db', 'done');
+          log('Job завершено!', 'success');
+          if (data.downloadUrl) {
+            downloadLink.href = data.downloadUrl;
+            downloadLink.style.display = 'inline-block';
+          } else {
+            downloadLink.href = `${API_BASE}/conversions/${jobId}/result`;
+            downloadLink.style.display = 'inline-block';
+          }
+          return;
+        }
+
+        if (data.status === 'failed') {
+          clearInterval(pollTimer);
+          log(`Job failed: ${data.error || 'unknown'}`, 'error');
+          setNodeState('node-conv', 'error');
+          return;
+        }
+      } catch (err) {
+        log(`Polling помилка: ${err.message}`, 'error');
+      }
+    }
+
+    submitBtn.addEventListener('click', async () => {
+      const fileInput = document.getElementById('file');
+      const targetFormat = document.getElementById('targetFormat').value;
+
+      if (!fileInput.files.length) {
+        log('Оберіть файл', 'warn');
+        return;
+      }
+
+      resetDiagram();
+      downloadLink.style.display = 'none';
+      submitBtn.disabled = true;
+      logEl.innerHTML = '';
+
+      const file = fileInput.files[0];
+      log(`Upload: ${file.name} → ${targetFormat}`, 'info');
+
+      // Step 1: Client → API
+      setStep('upload', 'active');
+      setNodeState('node-client', 'active');
+      setNodeState('node-api', 'active');
+      setEdgeActive('edge-client-api', true);
+      animatePulse('pulse-client-api', {x:90,y:210}, {x:175,y:210});
+
+      const form = new FormData();
+      form.append('file', file);
+      form.append('targetFormat', targetFormat);
+
+      try {
+        const res = await fetch(`${API_BASE}/conversions`, { method: 'POST', body: form });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.message || res.statusText);
+
+        setStep('upload', 'done');
+        setEdgeActive('edge-client-api', false, true);
+
+        // Step 2: API → PostgreSQL
+        setStep('db', 'active');
+        setNodeState('node-db', 'active');
+        setEdgeActive('edge-api-db', true);
+        animatePulse('pulse-api-db', {x:265,y:175}, {x:340,y:120});
+        await new Promise(r => setTimeout(r, 400));
+        setStep('db', 'done');
+        setEdgeActive('edge-api-db', false, true);
+
+        // Step 3: API → Redis job.created
+        setStep('redis-created', 'active');
+        setNodeState('node-redis', 'active');
+        setEdgeActive('edge-api-redis', true);
+        animatePulse('pulse-api-redis', {x:265,y:210}, {x:380,y:210});
+        await new Promise(r => setTimeout(r, 400));
+        setStep('redis-created', 'done');
+        setEdgeActive('edge-api-redis', false, true);
+        setEdgeActive('edge-redis-conv', true);
+        animatePulse('pulse-redis-conv', {x:460,y:210}, {x:545,y:210});
+
+        log(`Job створено: ${data.jobId} (${data.status})`, 'success');
+        renderStatus(data.status, data.jobId);
+
+        setNodeState('node-api', 'done');
+
+        connectSSE(data.jobId);
+        pollTimer = setInterval(() => pollStatus(data.jobId), 2000);
+        pollStatus(data.jobId);
+
+        if (data.status === 'pending') {
+          log('Job у черзі — Conversion Service обробить його незабаром', 'info');
+        }
+      } catch (err) {
+        log(`Помилка: ${err.message}`, 'error');
+        setNodeState('node-api', 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    checkHealth();
+    setInterval(checkHealth, 15000);
+    renderStatus('idle');
+    log('Demo готове. Завантажте файл і натисніть «Конвертувати».', 'info');
+  </script>
+</body>
+</html>

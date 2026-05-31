@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-conversions}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d conversions']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api-gateway:
+    build: ./services/api-gateway
+    ports:
+      - '3000:3000'
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/conversions
+      REDIS_URL: redis://redis:6379
+      UPLOADS_DIR: /app/uploads
+      API_PUBLIC_URL: http://localhost:3000
+      CONVERSION_SERVICE_URL: http://conversion-service:3001/health
+      NOTIFICATION_SERVICE_URL: http://notification-service:3002/health
+    volumes:
+      - ./uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  conversion-service:
+    build: ./services/conversion-service
+    ports:
+      - '3001:3001'
+    environment:
+      PORT: 3001
+      SERVICE_NAME: conversion-service
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/conversions
+      REDIS_URL: redis://redis:6379
+      UPLOADS_DIR: /app/uploads
+      API_PUBLIC_URL: http://localhost:3000
+      CLOUDCONVERT_API_KEY: ${CLOUDCONVERT_API_KEY}
+      CLOUDCONVERT_MOCK: ${CLOUDCONVERT_MOCK:-true}
+    volumes:
+      - ./uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  notification-service:
+    build: ./services/notification-service
+    ports:
+      - '3002:3002'
+    environment:
+      PORT: 3002
+      SERVICE_NAME: notification-service
+      REDIS_URL: redis://redis:6379
+      API_PUBLIC_URL: http://localhost:3000
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
