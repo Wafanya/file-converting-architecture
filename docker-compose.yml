@@ -37,6 +37,8 @@ services:
       API_PUBLIC_URL: http://localhost:3000
       CONVERSION_SERVICE_URL: http://conversion-service:3001/health
       NOTIFICATION_SERVICE_URL: http://notification-service:3002/health
+      MAX_CONCURRENT_CONVERSIONS: ${MAX_CONCURRENT_CONVERSIONS:-30}
+      MAX_CONVERSIONS_PER_MINUTE: ${MAX_CONVERSIONS_PER_MINUTE:-30}
     volumes:
       - ./uploads:/app/uploads
     depends_on:
@@ -58,6 +60,7 @@ services:
       API_PUBLIC_URL: http://localhost:3000
       CLOUDCONVERT_API_KEY: ${CLOUDCONVERT_API_KEY}
       CLOUDCONVERT_MOCK: ${CLOUDCONVERT_MOCK:-true}
+      CLOUDCONVERT_MAX_RETRIES: ${CLOUDCONVERT_MAX_RETRIES:-3}
     volumes:
       - ./uploads:/app/uploads
     depends_on:

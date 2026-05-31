@@ -288,9 +288,9 @@ sequenceDiagram
 
 | Сервіс | Порт | Endpoints |
 |--------|------|-----------|
-| API Gateway | 3000 | `POST /conversions`, `GET /conversions/:id/status`, `GET /conversions/:id/result`, `GET /health`, `/demo` |
-| Conversion Service | 3001 | `GET /health` (worker: Redis + CloudConvert) |
-| Notification Service | 3002 | `GET /conversions/:id/events` (SSE), `GET /health` |
+| API Gateway | 3000 | `GET/POST /conversions`, `GET /conversions/:id`, `/:id/status`, `/:id/result`, `/:id/events` (SSE proxy), `/:id/cancel`, `/health`, `/demo` |
+| Conversion Service | 3001 | Worker: Redis + CloudConvert + retry |
+| Notification Service | 3002 | `GET /conversions/:id/events` (SSE), `/health` |
 | PostgreSQL | 5432 | internal |
 | Redis | 6379 | internal |
 
@@ -306,3 +306,7 @@ sequenceDiagram
 | 4 — Notification | ✅ | SSE endpoint |
 | 5 — Result | ✅ | GET /result |
 | 6 — Docs + demo | ✅ | README, architecture.md, demo UI |
+| 7 — Optional endpoints | ✅ | list, detail, cancel, metadata |
+| 8 — Rate limiter | ✅ | 429 + Redis per-minute + concurrent |
+| 9 — SSE proxy :3000 | ✅ | Proxy до Notification Service |
+| 10 — Retry logic | ✅ | CloudConvert up to 3 retries |

@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { join } from 'path';
-import { Repository } from 'typeorm';
+import { Repository, QueryDeepPartialEntity } from 'typeorm';
 import { JobCreatedEvent } from '../common/events';
 import { ConversionJob } from '../jobs/conversion-job.entity';
 import { RedisService } from '../redis/redis.service';
@@ -52,7 +52,19 @@ export class ConversionProcessor implements OnModuleInit {
       return;
     }
 
-    await this.updateJob(job.id, { status: 'in_progress' });
+    const claimed = await this.jobsRepository.update(
+      { id: job.id, status: 'pending' },
+      { status: 'in_progress' },
+    );
+    if (!claimed.affected) {
+      return;
+    }
+
+    const fresh = await this.jobsRepository.findOne({ where: { id: job.id } });
+    if (!fresh || fresh.status !== 'in_progress') {
+      return;
+    }
+
     await this.redisService.publishJobUpdated({
       event: 'job.updated',
       jobId: job.id,
@@ -65,6 +77,13 @@ export class ConversionProcessor implements OnModuleInit {
         job.id,
         `result.${event.targetFormat}`,
       );
+
+      const current = await this.jobsRepository.findOne({ where: { id: job.id } });
+      if (!current || current.status !== 'in_progress') {
+        this.logger.log(`Job ${job.id} skipped (cancelled or changed)`);
+        return;
+      }
+
       const cloudConvertJobId = await this.cloudConvertService.convertFile(
         event.inputPath,
         event.targetFormat,
@@ -104,7 +123,7 @@ export class ConversionProcessor implements OnModuleInit {
 
   private async updateJob(
     jobId: string,
-    patch: Partial<ConversionJob>,
+    patch: QueryDeepPartialEntity<ConversionJob>,
   ): Promise<void> {
     await this.jobsRepository.update(jobId, patch);
   }

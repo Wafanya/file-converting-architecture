@@ -37,6 +37,9 @@ export class ConversionJob {
   @Column({ nullable: true })
   error?: string;
 
+  @Column({ type: 'jsonb', nullable: true })
+  metadata?: Record<string, unknown>;
+
   @CreateDateColumn()
   createdAt!: Date;
 

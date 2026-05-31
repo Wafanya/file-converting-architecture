@@ -46,6 +46,32 @@ export class CloudConvertService {
       throw new Error('CloudConvert API key is not configured');
     }
 
+    const maxRetries = Number(process.env.CLOUDCONVERT_MAX_RETRIES ?? 3);
+    let lastError: Error | undefined;
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        return await this.convertFileOnce(apiKey, inputPath, targetFormat, outputPath);
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+        this.logger.warn(
+          `CloudConvert attempt ${attempt}/${maxRetries} failed: ${lastError.message}`,
+        );
+        if (attempt < maxRetries) {
+          await this.sleep(1000 * attempt);
+        }
+      }
+    }
+
+    throw lastError ?? new Error('CloudConvert conversion failed');
+  }
+
+  private async convertFileOnce(
+    apiKey: string,
+    inputPath: string,
+    targetFormat: string,
+    outputPath: string,
+  ): Promise<string> {
     const job = await this.createJob(apiKey, targetFormat);
     const importTask = job.tasks.find((task) => task.operation === 'import/upload');
     if (!importTask) {
