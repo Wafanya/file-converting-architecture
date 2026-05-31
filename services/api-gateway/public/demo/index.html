@@ -158,7 +158,7 @@
       background: var(--muted);
     }
     .lc-state .lc-name { font-size: 0.65rem; font-weight: 600; }
-    .lc-state.pending .lc-dot { background: var(--yellow); }
+    .lc-state.queued .lc-dot { background: var(--yellow); }
     .lc-state.in_progress .lc-dot { background: var(--accent); }
     .lc-state.done .lc-dot { background: var(--green); }
     .lc-state.failed .lc-dot { background: var(--red); }
@@ -167,7 +167,7 @@
       transform: scale(1.04);
       box-shadow: 0 0 20px rgba(59,130,246,0.25);
     }
-    .lc-state.lit.pending { border-color: var(--yellow); box-shadow: 0 0 16px rgba(234,179,8,0.3); }
+    .lc-state.lit.queued { border-color: var(--yellow); box-shadow: 0 0 16px rgba(234,179,8,0.3); }
     .lc-state.lit.in_progress { border-color: var(--accent); }
     .lc-state.lit.done { border-color: var(--green); box-shadow: 0 0 16px rgba(34,197,94,0.3); }
     .lc-state.lit.failed { border-color: var(--red); }
@@ -180,9 +180,9 @@
       background: radial-gradient(ellipse at 50% 20%, #1a2840 0%, var(--surface) 75%);
       border-radius: 10px;
       overflow: hidden;
-      min-height: 460px;
+      min-height: 520px;
     }
-    .diagram-wrap svg { width: 100%; height: 460px; display: block; }
+    .diagram-wrap svg { width: 100%; height: 520px; display: block; }
 
     .node rect {
       fill: var(--surface2);
@@ -322,7 +322,7 @@
       margin-top: 0.65rem;
     }
     .status-badge.idle { background: var(--surface2); color: var(--muted); }
-    .status-badge.pending { background: rgba(234,179,8,0.15); color: var(--yellow); }
+    .status-badge.queued { background: rgba(234,179,8,0.15); color: var(--yellow); }
     .status-badge.in_progress { background: rgba(59,130,246,0.15); color: var(--accent); }
     .status-badge.done { background: rgba(34,197,94,0.15); color: var(--green); }
     .status-badge.failed { background: rgba(239,68,68,0.15); color: var(--red); }
@@ -349,6 +349,24 @@
     .log-entry.success { color: var(--green); }
     .log-entry.warn { color: var(--yellow); }
     .log-entry.error { color: var(--red); }
+
+    .auth-error, .conversion-error {
+      display: none;
+      margin-top: 0.65rem;
+      padding: 0.55rem 0.65rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.45);
+      color: #fca5a5;
+    }
+    .auth-error.show, .conversion-error.show { display: block; }
+    .auth-error.success {
+      background: rgba(34,197,94,0.12);
+      border-color: rgba(34,197,94,0.45);
+      color: #86efac;
+    }
 
     /* ── Tabs ── */
     .tabs {
@@ -431,6 +449,7 @@
       flex-shrink: 0;
     }
     .svc-icon.api { background: rgba(59,130,246,0.2); }
+    .svc-icon.auth { background: rgba(249,115,22,0.2); }
     .svc-icon.conv { background: rgba(168,85,247,0.2); }
     .svc-icon.notif { background: rgba(34,197,94,0.2); }
     .svc-icon.db { background: rgba(234,179,8,0.2); }
@@ -510,7 +529,7 @@
 <body>
   <header>
     <h1>Document Conversion — мікросервіси</h1>
-    <p id="headerSubtitle">Завантаж файл → дивись, як дані рухаються між сервісами</p>
+    <p id="headerSubtitle">4 мікросервіси — Auth proxy, fair queue, SSE — live-візуалізація</p>
   </header>
 
   <nav class="tabs" role="tablist">
@@ -528,8 +547,8 @@
           <div class="pipeline-fill" id="pipelineFill"></div>
           <div class="pipe-step" data-step="upload"><div class="pipe-icon">📤</div><span class="pipe-label">Upload</span></div>
           <div class="pipe-step" data-step="db"><div class="pipe-icon">🗄</div><span class="pipe-label">PostgreSQL</span></div>
-          <div class="pipe-step" data-step="redis-created"><div class="pipe-icon">📡</div><span class="pipe-label">job.created</span></div>
-          <div class="pipe-step" data-step="convert"><div class="pipe-icon">⚙️</div><span class="pipe-label">Conversion</span></div>
+          <div class="pipe-step" data-step="redis-created"><div class="pipe-icon">📡</div><span class="pipe-label">Fair queue</span></div>
+          <div class="pipe-step" data-step="convert"><div class="pipe-icon">⚙️</div><span class="pipe-label">Scheduler</span></div>
           <div class="pipe-step" data-step="cloudconvert"><div class="pipe-icon">☁️</div><span class="pipe-label">CloudConvert</span></div>
           <div class="pipe-step" data-step="redis-updated"><div class="pipe-icon">📡</div><span class="pipe-label">job.updated</span></div>
           <div class="pipe-step" data-step="sse"><div class="pipe-icon">🔔</div><span class="pipe-label">SSE push</span></div>
@@ -538,7 +557,7 @@
 
         <!-- Lifecycle -->
         <div class="lifecycle" id="lifecycle">
-          <div class="lc-state pending" data-lc="pending"><div class="lc-dot"></div><div class="lc-name">pending</div></div>
+          <div class="lc-state queued" data-lc="queued"><div class="lc-dot"></div><div class="lc-name">queued</div></div>
           <div class="lc-state in_progress" data-lc="in_progress"><div class="lc-dot"></div><div class="lc-name">in_progress</div></div>
           <div class="lc-state done" data-lc="done"><div class="lc-dot"></div><div class="lc-name">done</div></div>
           <div class="lc-state failed" data-lc="failed"><div class="lc-dot"></div><div class="lc-name">failed</div></div>
@@ -550,7 +569,7 @@
         <h2>Архітектура — live</h2>
         <div class="diagram-wrap">
           <div class="activity-badge" id="activityBadge"><span class="spinner"></span><span id="activityText">—</span></div>
-          <svg viewBox="0 0 760 460" id="diagram">
+          <svg viewBox="0 0 760 520" id="diagram">
             <defs>
               <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
                 <path d="M0,0 L6,3 L0,6 Z" fill="#3b82f6" />
@@ -560,34 +579,53 @@
               </marker>
             </defs>
 
+            <path id="edge-api-auth" class="edge" d="M 225 230 L 225 175" />
+            <text id="lbl-api-auth" class="edge-label" x="232" y="200">/auth proxy</text>
+
+            <path id="edge-auth-db" class="edge" d="M 225 130 L 355 120" />
+            <text id="lbl-auth-db" class="edge-label" x="268" y="118">users</text>
+
             <path id="edge-client-api" class="edge" d="M 95 230 L 180 230" marker-end="url(#arrow)" />
-            <text id="lbl-client-api" class="edge-label" x="137" y="222">POST</text>
+            <text id="lbl-client-api" class="edge-label" x="137" y="222">POST+JWT</text>
 
             <path id="edge-api-db" class="edge" d="M 270 195 L 355 130" />
-            <text id="lbl-api-db" class="edge-label" x="300" y="150">INSERT</text>
+            <text id="lbl-api-db" class="edge-label" x="300" y="150">INSERT queued</text>
 
             <path id="edge-api-redis" class="edge" d="M 270 230 L 395 230" />
-            <text id="lbl-api-redis" class="edge-label" x="320" y="222">publish</text>
+            <text id="lbl-api-redis" class="edge-label" x="308" y="222">tick + updated</text>
 
             <path id="edge-redis-conv" class="edge" d="M 475 230 L 560 230" />
-            <text id="lbl-redis-conv" class="edge-label" x="505" y="222">subscribe</text>
+            <text id="lbl-redis-conv" class="edge-label" x="505" y="222">scheduler</text>
+
+            <path id="edge-conv-db-claim" class="edge" d="M 560 205 L 455 130" />
+            <text id="lbl-conv-db-claim" class="edge-label" x="498" y="158">claim RR</text>
 
             <path id="edge-conv-cc" class="edge" d="M 650 195 L 650 105" />
-            <text id="lbl-conv-cc" class="edge-label" x="658" y="155">API</text>
+            <text id="lbl-conv-cc" class="edge-label" x="658" y="155">convert</text>
 
             <path id="edge-conv-db" class="edge" d="M 605 195 L 410 130" />
-            <text id="lbl-conv-db" class="edge-label" x="500" y="145">UPDATE</text>
+            <text id="lbl-conv-db" class="edge-label" x="500" y="138">UPDATE done</text>
 
             <path id="edge-conv-redis-up" class="edge" d="M 605 255 L 475 255" />
-            <text id="lbl-conv-redis" class="edge-label" x="530" y="247">publish</text>
+            <text id="lbl-conv-redis" class="edge-label" x="530" y="247">updated</text>
 
             <path id="edge-redis-notif" class="edge" d="M 435 270 L 435 325 L 560 325" />
             <text id="lbl-redis-notif" class="edge-label" x="440" y="300">subscribe</text>
 
-            <path id="edge-notif-client" class="edge" d="M 650 325 L 95 325" marker-end="url(#arrow)" />
-            <text id="lbl-notif-client" class="edge-label" x="370" y="317">SSE</text>
+            <path id="edge-client-sse" class="edge" d="M 95 248 L 180 248" />
+            <text id="lbl-client-sse" class="edge-label" x="137" y="258">GET /events</text>
+
+            <path id="edge-api-notif" class="edge" d="M 225 255 L 560 310" />
+            <text id="lbl-api-notif" class="edge-label" x="380" y="272">SSE proxy</text>
+
+            <path id="edge-notif-sse-back" class="edge" d="M 560 340 L 225 265 L 95 248" marker-end="url(#arrow-green)" />
+            <text id="lbl-notif-sse-back" class="edge-label" x="320" y="338">push events</text>
 
             <!-- animated packets -->
+            <g id="packet-api-auth" class="packet" transform="translate(225,230)">
+              <rect class="packet-bg" x="-20" y="-8" width="40" height="16" rx="4" />
+              <text class="packet-text" y="0">JWT</text>
+            </g>
             <g id="packet-client-api" class="packet" transform="translate(95,230)">
               <rect class="packet-bg" x="-18" y="-8" width="36" height="16" rx="4" />
               <text class="packet-text" y="0">file</text>
@@ -597,12 +635,16 @@
               <text class="packet-text" y="0">job</text>
             </g>
             <g id="packet-api-redis" class="packet" transform="translate(270,230)">
-              <rect class="packet-bg" x="-22" y="-8" width="44" height="16" rx="4" />
-              <text class="packet-text" y="0">created</text>
+              <rect class="packet-bg" x="-18" y="-8" width="36" height="16" rx="4" />
+              <text class="packet-text" y="0">tick</text>
             </g>
             <g id="packet-redis-conv" class="packet" transform="translate(475,230)">
               <rect class="packet-bg" x="-22" y="-8" width="44" height="16" rx="4" />
-              <text class="packet-text" y="0">created</text>
+              <text class="packet-text" y="0">dispatch</text>
+            </g>
+            <g id="packet-conv-db-claim" class="packet" transform="translate(560,205)">
+              <rect class="packet-bg" x="-20" y="-8" width="40" height="16" rx="4" />
+              <text class="packet-text" y="0">claim</text>
             </g>
             <g id="packet-conv-cc" class="packet" transform="translate(650,195)">
               <rect class="packet-bg" x="-16" y="-8" width="32" height="16" rx="4" />
@@ -623,17 +665,23 @@
               <text x="35" y="24">Клієнт</text>
               <text class="sub" x="35" y="40">Browser</text>
             </g>
+            <g class="node idle" id="node-auth" transform="translate(180,125)">
+              <rect width="90" height="50" rx="8" />
+              <circle class="node-led" cx="82" cy="10" r="4" />
+              <text x="45" y="24">Auth</text>
+              <text class="sub" x="45" y="40">:3003</text>
+            </g>
             <g class="node idle" id="node-api" transform="translate(180,205)">
               <rect width="90" height="50" rx="8" />
               <circle class="node-led" cx="82" cy="10" r="4" />
               <text x="45" y="24">API Gateway</text>
-              <text class="sub" x="45" y="40">:3000</text>
+              <text class="sub" x="45" y="40">:3000 proxy</text>
             </g>
             <g class="node idle" id="node-db" transform="translate(355,95)">
               <rect width="100" height="50" rx="8" />
               <circle class="node-led" cx="92" cy="10" r="4" />
               <text x="50" y="24">PostgreSQL</text>
-              <text class="sub" x="50" y="40">стан job</text>
+              <text class="sub" x="50" y="40">jobs + users</text>
             </g>
             <g class="node idle" id="node-redis" transform="translate(395,205)">
               <rect width="80" height="50" rx="8" />
@@ -645,7 +693,7 @@
               <rect width="90" height="50" rx="8" />
               <circle class="node-led" cx="82" cy="10" r="4" />
               <text x="45" y="24">Conversion</text>
-              <text class="sub" x="45" y="40">:3001</text>
+              <text class="sub" x="45" y="40">fair scheduler</text>
             </g>
             <g class="node idle" id="node-cc" transform="translate(610,55)">
               <rect width="80" height="50" rx="8" />
@@ -657,7 +705,7 @@
               <rect width="90" height="50" rx="8" />
               <circle class="node-led" cx="82" cy="10" r="4" />
               <text x="45" y="24">Notification</text>
-              <text class="sub" x="45" y="40">:3002 SSE</text>
+              <text class="sub" x="45" y="40">:3002 ← proxy</text>
             </g>
           </svg>
         </div>
@@ -671,21 +719,44 @@
 
     <aside>
       <div class="panel" style="margin-bottom:1rem">
+        <h2>Акаунт</h2>
+        <div id="authLoggedOut">
+          <div class="form-row">
+            <label for="authEmail">Email</label>
+            <input type="email" id="authEmail" placeholder="you@example.com" />
+          </div>
+          <div class="form-row">
+            <label for="authPassword">Пароль</label>
+            <input type="password" id="authPassword" placeholder="мін. 6 символів" />
+          </div>
+          <button id="loginBtn" style="margin-bottom:0.4rem">Увійти</button>
+          <button id="registerBtn" style="background:var(--surface2);border:1px solid var(--border)">Реєстрація</button>
+          <div id="authError" class="auth-error" role="alert"></div>
+        </div>
+        <div id="authLoggedIn" style="display:none">
+          <p style="font-size:0.85rem;margin-bottom:0.5rem">Ви увійшли як <strong id="authUserEmail"></strong></p>
+          <button id="logoutBtn" style="background:var(--surface2);border:1px solid var(--border)">Вийти</button>
+        </div>
+        <p id="authHint" style="font-size:0.7rem;color:var(--muted);margin-top:0.5rem">Login/register → Gateway :3000 proxy → Auth :3003</p>
+      </div>
+      <div class="panel" style="margin-bottom:1rem">
         <h2>Конвертація</h2>
         <div class="form-row">
           <label for="file">Файл</label>
           <input type="file" id="file" accept=".docx,.doc,.pdf,.png,.jpg,.jpeg,.txt" />
         </div>
         <div class="form-row">
-          <label for="targetFormat">Формат</label>
-          <select id="targetFormat">
-            <option value="pdf">pdf</option>
-            <option value="docx">docx</option>
-            <option value="png">png</option>
-            <option value="jpg">jpg</option>
-          </select>
+          <label for="batchFiles">Batch (до 50)</label>
+          <input type="file" id="batchFiles" multiple accept=".docx,.doc,.pdf,.png,.jpg,.jpeg,.txt" />
+        </div>
+        <div class="form-row">
+          <label for="targetFormat">Цільовий формат</label>
+          <select id="targetFormat"></select>
+          <p id="formatHint" style="font-size:0.68rem;color:var(--muted);margin-top:0.35rem"></p>
         </div>
         <button id="submitBtn">▶ Конвертувати</button>
+        <button id="batchBtn" style="margin-top:0.5rem;background:var(--surface2);border:1px solid var(--border)">▶ Batch upload</button>
+        <div id="conversionError" class="conversion-error" role="alert"></div>
         <div id="statusArea"></div>
         <div class="job-id" id="jobIdDisplay"></div>
         <a class="download-link" id="downloadLink" href="#" style="display:none">↓ Завантажити результат</a>
@@ -701,13 +772,14 @@
   <div class="tab-panel" id="tab-architecture" role="tabpanel">
     <div class="arch-main">
       <p class="arch-intro">
-        Повна схема системи конвертації документів. Кожен блок — окремий сервіс або інфраструктурний компонент
-        з переліком усіх endpoint-ів та внутрішніх функцій.
+        Актуальна архітектура: <strong>Auth Service :3003</strong> (окремий мікросервіс, proxy через Gateway),
+        <strong>JWT</strong>, <strong>fair queue</strong>, <strong>SSE proxy</strong>, batch до 50 файлів.
+        PostgreSQL — jobs + users; Redis — Pub/Sub.
       </p>
 
       <div class="arch-overview panel">
         <h2>Загальна схема</h2>
-        <svg viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg">
+        <svg viewBox="0 0 960 400" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
               <path d="M0,0 L6,3 L0,6 Z" fill="#8ba3c7"/>
@@ -715,75 +787,98 @@
             <marker id="arr-blue" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
               <path d="M0,0 L6,3 L0,6 Z" fill="#3b82f6"/>
             </marker>
+            <marker id="arr-orange" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#f97316"/>
+            </marker>
           </defs>
 
           <!-- Client -->
-          <rect x="20" y="130" width="80" height="44" rx="8" fill="#243044" stroke="#2d3f56"/>
-          <text x="60" y="157" fill="#e8eef7" font-size="11" text-anchor="middle" font-weight="600">Клієнт</text>
+          <rect x="20" y="155" width="80" height="44" rx="8" fill="#243044" stroke="#2d3f56"/>
+          <text x="60" y="177" fill="#e8eef7" font-size="11" text-anchor="middle" font-weight="600">Клієнт</text>
+          <text x="60" y="191" fill="#8ba3c7" font-size="8" text-anchor="middle">Bearer JWT</text>
 
           <!-- API Gateway -->
-          <rect x="140" y="120" width="110" height="64" rx="8" fill="#2a3a55" stroke="#3b82f6" stroke-width="1.5"/>
-          <text x="195" y="148" fill="#e8eef7" font-size="11" text-anchor="middle" font-weight="600">API Gateway</text>
-          <text x="195" y="164" fill="#8ba3c7" font-size="9" text-anchor="middle">:3000</text>
+          <rect x="130" y="130" width="120" height="88" rx="8" fill="#2a3a55" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="190" y="158" fill="#e8eef7" font-size="11" text-anchor="middle" font-weight="600">API Gateway</text>
+          <text x="190" y="174" fill="#8ba3c7" font-size="9" text-anchor="middle">:3000</text>
+          <text x="190" y="188" fill="#8ba3c7" font-size="8" text-anchor="middle">JWT guard + proxy</text>
+          <text x="190" y="202" fill="#8ba3c7" font-size="8" text-anchor="middle">SSE proxy /conversions</text>
+
+          <!-- Auth Service -->
+          <rect x="130" y="260" width="120" height="72" rx="8" fill="#3a2a20" stroke="#f97316" stroke-width="1.5"/>
+          <text x="190" y="286" fill="#e8eef7" font-size="11" text-anchor="middle" font-weight="600">Auth Service</text>
+          <text x="190" y="302" fill="#8ba3c7" font-size="9" text-anchor="middle">:3003</text>
+          <text x="190" y="316" fill="#8ba3c7" font-size="8" text-anchor="middle">register / login / me</text>
 
           <!-- PostgreSQL -->
-          <rect x="310" y="30" width="100" height="50" rx="8" fill="#243044" stroke="#eab308"/>
-          <text x="360" y="52" fill="#e8eef7" font-size="10" text-anchor="middle" font-weight="600">PostgreSQL</text>
-          <text x="360" y="66" fill="#8ba3c7" font-size="8" text-anchor="middle">:5432</text>
+          <rect x="310" y="40" width="110" height="56" rx="8" fill="#243044" stroke="#eab308"/>
+          <text x="365" y="64" fill="#e8eef7" font-size="10" text-anchor="middle" font-weight="600">PostgreSQL</text>
+          <text x="365" y="80" fill="#8ba3c7" font-size="8" text-anchor="middle">conversion_jobs</text>
+          <text x="365" y="90" fill="#8ba3c7" font-size="8" text-anchor="middle">users</text>
 
           <!-- Redis -->
-          <rect x="310" y="130" width="100" height="50" rx="8" fill="#243044" stroke="#ef4444"/>
-          <text x="360" y="152" fill="#e8eef7" font-size="10" text-anchor="middle" font-weight="600">Redis</text>
-          <text x="360" y="166" fill="#8ba3c7" font-size="8" text-anchor="middle">Pub/Sub :6379</text>
+          <rect x="310" y="155" width="110" height="50" rx="8" fill="#243044" stroke="#ef4444"/>
+          <text x="365" y="177" fill="#e8eef7" font-size="10" text-anchor="middle" font-weight="600">Redis</text>
+          <text x="365" y="193" fill="#8ba3c7" font-size="8" text-anchor="middle">Pub/Sub :6379</text>
 
           <!-- Conversion -->
-          <rect x="470" y="120" width="120" height="64" rx="8" fill="#2a2840" stroke="#a855f7" stroke-width="1.5"/>
-          <text x="530" y="148" fill="#e8eef7" font-size="11" text-anchor="middle" font-weight="600">Conversion</text>
-          <text x="530" y="164" fill="#8ba3c7" font-size="9" text-anchor="middle">:3001 worker</text>
+          <rect x="480" y="130" width="130" height="88" rx="8" fill="#2a2840" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="545" y="158" fill="#e8eef7" font-size="11" text-anchor="middle" font-weight="600">Conversion</text>
+          <text x="545" y="174" fill="#8ba3c7" font-size="9" text-anchor="middle">:3001 scheduler</text>
+          <text x="545" y="188" fill="#8ba3c7" font-size="8" text-anchor="middle">fair round-robin</text>
+          <text x="545" y="202" fill="#8ba3c7" font-size="8" text-anchor="middle">CloudConvert worker</text>
 
           <!-- CloudConvert -->
-          <rect x="650" y="30" width="100" height="50" rx="8" fill="#243044" stroke="#2d3f56"/>
-          <text x="700" y="52" fill="#e8eef7" font-size="10" text-anchor="middle" font-weight="600">CloudConvert</text>
-          <text x="700" y="66" fill="#8ba3c7" font-size="8" text-anchor="middle">external API</text>
+          <rect x="670" y="40" width="100" height="50" rx="8" fill="#243044" stroke="#2d3f56"/>
+          <text x="720" y="62" fill="#e8eef7" font-size="10" text-anchor="middle" font-weight="600">CloudConvert</text>
+          <text x="720" y="76" fill="#8ba3c7" font-size="8" text-anchor="middle">external API</text>
 
           <!-- Notification -->
-          <rect x="470" y="230" width="120" height="54" rx="8" fill="#1e3a2f" stroke="#22c55e" stroke-width="1.5"/>
-          <text x="530" y="254" fill="#e8eef7" font-size="11" text-anchor="middle" font-weight="600">Notification</text>
-          <text x="530" y="270" fill="#8ba3c7" font-size="9" text-anchor="middle">:3002 SSE</text>
+          <rect x="480" y="260" width="120" height="60" rx="8" fill="#1e3a2f" stroke="#22c55e" stroke-width="1.5"/>
+          <text x="540" y="286" fill="#e8eef7" font-size="11" text-anchor="middle" font-weight="600">Notification</text>
+          <text x="540" y="302" fill="#8ba3c7" font-size="9" text-anchor="middle">:3002 SSE</text>
 
           <!-- Edges -->
-          <path d="M100 152 L140 152" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arr-blue)"/>
-          <text x="120" y="145" fill="#3b82f6" font-size="7">HTTP</text>
+          <path d="M100 177 L130 177" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+          <text x="115" y="169" fill="#3b82f6" font-size="7">HTTP</text>
 
-          <path d="M250 135 L310 55" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
-          <text x="268" y="85" fill="#8ba3c7" font-size="7">SQL</text>
+          <path d="M190 218 L190 260" stroke="#f97316" stroke-width="1.5" marker-end="url(#arr-orange)"/>
+          <text x="198" y="242" fill="#f97316" font-size="7">/auth proxy</text>
 
-          <path d="M250 152 L310 155" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
-          <text x="268" y="148" fill="#ef4444" font-size="7">publish</text>
+          <path d="M250 296 L310 72" stroke="#f97316" stroke-width="1.2" marker-end="url(#arr-orange)"/>
+          <text x="268" y="175" fill="#f97316" font-size="7">users CRUD</text>
 
-          <path d="M410 155 L470 152" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
-          <text x="430" y="148" fill="#ef4444" font-size="7">subscribe</text>
+          <path d="M250 165 L310 165" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
+          <text x="268" y="158" fill="#8ba3c7" font-size="7">INSERT queued</text>
 
-          <path d="M530 120 L530 80 L650 55" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
-          <text x="575" y="88" fill="#8ba3c7" font-size="7">REST</text>
+          <path d="M250 185 L310 185" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
+          <text x="262" y="198" fill="#ef4444" font-size="7">tick+updated</text>
 
-          <path d="M530 184 L530 210 L410 210 L410 180" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
-          <text x="455" y="205" fill="#ef4444" font-size="7">publish</text>
+          <path d="M420 180 L480 172" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
+          <text x="438" y="172" fill="#ef4444" font-size="7">queue.tick</text>
 
-          <path d="M410 240 L470 257" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
-          <text x="430" y="240" fill="#ef4444" font-size="7">subscribe</text>
+          <path d="M545 130 L545 75 L720 65" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
+          <text x="620" y="88" fill="#8ba3c7" font-size="7">CloudConvert</text>
 
-          <path d="M470 257 L100 257 L100 174" stroke="#22c55e" stroke-width="1.2" marker-end="url(#arr-blue)"/>
-          <text x="280" y="250" fill="#22c55e" font-size="7">SSE push</text>
+          <path d="M545 218 L420 210 L365 96" stroke="#a855f7" stroke-width="1.2" marker-end="url(#arr)"/>
+          <text x="460" y="210" fill="#a855f7" font-size="7">claim RR + UPDATE</text>
 
-          <path d="M590 184 L590 230" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
-          <text x="598" y="210" fill="#8ba3c7" font-size="7">SQL</text>
+          <path d="M420 230 L480 275" stroke="#8ba3c7" stroke-width="1.2" marker-end="url(#arr)"/>
+          <text x="430" y="248" fill="#ef4444" font-size="7">job.updated</text>
+
+          <path d="M100 195 L130 210 L480 285" stroke="#22c55e" stroke-width="1.2" marker-end="url(#arr-blue)"/>
+          <text x="280" y="248" fill="#22c55e" font-size="7">GET /events (proxy :3000)</text>
+
+          <path d="M480 305 L190 220 L100 195" stroke="#22c55e" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr-blue)"/>
+          <text x="280" y="318" fill="#22c55e" font-size="7">SSE push → клієnt</text>
+
+          <path d="M190 218 L190 260" stroke="none"/>
         </svg>
 
         <div class="flow-legend">
-          <div class="flow-item sync"><strong>Sync HTTP</strong> — upload, status, download</div>
-          <div class="flow-item async"><strong>Async Pub/Sub</strong> — job.created / job.updated</div>
-          <div class="flow-item push"><strong>SSE push</strong> — real-time статус клієнту</div>
+          <div class="flow-item sync"><strong>Sync HTTP</strong> — :3000 entry (auth proxy, conversions, SSE proxy)</div>
+          <div class="flow-item async"><strong>Async Pub/Sub</strong> — job.queue.tick, job.updated</div>
+          <div class="flow-item push"><strong>Auth :3003</strong> — окремий сервіс; Gateway валідує JWT локально (shared secret)</div>
         </div>
       </div>
 
@@ -814,11 +909,23 @@
               </div>
               <div class="fn-item">
                 <span class="fn-method post">POST</span>
-                <span class="fn-desc"><code>/conversions</code> — upload файлу, створення job (multipart: file, targetFormat, metadata?)</span>
+                <span class="fn-desc"><code>/auth/register</code>, <code>/auth/login</code> — <strong>proxy</strong> → Auth Service :3003</span>
               </div>
               <div class="fn-item">
                 <span class="fn-method get">GET</span>
-                <span class="fn-desc"><code>/conversions</code> — список останніх 100 job-ів</span>
+                <span class="fn-desc"><code>/auth/me</code> — proxy → Auth Service (Bearer forward)</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method post">POST</span>
+                <span class="fn-desc"><code>/conversions</code> — upload → status <code>queued</code> (file, targetFormat, metadata?)</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method post">POST</span>
+                <span class="fn-desc"><code>/conversions/batch</code> — до 50 файлів у fair queue (без 429)</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method get">GET</span>
+                <span class="fn-desc"><code>/conversions</code> — список job-ів поточного userId</span>
               </div>
               <div class="fn-item">
                 <span class="fn-method get">GET</span>
@@ -838,7 +945,7 @@
               </div>
               <div class="fn-item">
                 <span class="fn-method post">POST</span>
-                <span class="fn-desc"><code>/conversions/:id/cancel</code> — скасування pending job</span>
+                <span class="fn-desc"><code>/conversions/:id/cancel</code> — скасування <code>queued</code> job (409 якщо in_progress)</span>
               </div>
               <div class="fn-item">
                 <span class="fn-method delete">DEL</span>
@@ -853,15 +960,70 @@
               </div>
               <div class="fn-item">
                 <span class="fn-method worker">INT</span>
-                <span class="fn-desc">INSERT job у PostgreSQL (status: pending)</span>
+                <span class="fn-desc">INSERT job у PostgreSQL (<code>queued</code>, <code>userId</code> з JWT)</span>
               </div>
               <div class="fn-item">
                 <span class="fn-method pub">PUB</span>
-                <span class="fn-desc">Redis <code>job.created</code> → Conversion Service</span>
+                <span class="fn-desc">Redis <code>job.updated</code> (queued) + <code>job.queue.tick</code></span>
               </div>
               <div class="fn-item">
                 <span class="fn-method worker">INT</span>
-                <span class="fn-desc">Rate limiter: max 30/хв + max 30 concurrent (429)</span>
+                <span class="fn-desc">Queue capacity: max queued per user / total (batch без 429)</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method worker">INT</span>
+                <span class="fn-desc"><code>JwtOrAnonymousGuard</code> — локальна валідація JWT (shared <code>JWT_SECRET</code>)</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method worker">INT</span>
+                <span class="fn-desc">Ownership: 403 на чужі job-и; <code>AUTH_REQUIRED=false</code> → anonymous</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auth Service -->
+        <div class="svc-card">
+          <div class="svc-head">
+            <div class="svc-icon auth">🔐</div>
+            <div>
+              <div class="svc-title">Auth Service</div>
+              <div class="svc-port">localhost:3003</div>
+            </div>
+          </div>
+          <div class="svc-body">
+            <div class="fn-group">
+              <div class="fn-group-title">HTTP endpoints</div>
+              <div class="fn-item">
+                <span class="fn-method get">GET</span>
+                <span class="fn-desc"><code>/health</code> — healthcheck</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method post">POST</span>
+                <span class="fn-desc"><code>/auth/register</code> — email + password → JWT</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method post">POST</span>
+                <span class="fn-desc"><code>/auth/login</code> — перевірка bcrypt → JWT</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method get">GET</span>
+                <span class="fn-desc"><code>/auth/me</code> — поточний user (Bearer)</span>
+              </div>
+            </div>
+            <div class="fn-group">
+              <div class="fn-group-title">Внутрішня логіка</div>
+              <div class="fn-item">
+                <span class="fn-method worker">INT</span>
+                <span class="fn-desc">Таблиця <code>users</code> у PostgreSQL (bcrypt passwordHash)</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method worker">INT</span>
+                <span class="fn-desc">JWT payload: <code>sub</code> (userId), <code>email</code></span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method worker">INT</span>
+                <span class="fn-desc">Клієnt завжди ходить на :3000 — Gateway проксує сюди</span>
               </div>
             </div>
           </div>
@@ -885,14 +1047,22 @@
               </div>
             </div>
             <div class="fn-group">
-              <div class="fn-group-title">Worker (фонова обробка)</div>
+              <div class="fn-group-title">Fair queue scheduler</div>
               <div class="fn-item">
                 <span class="fn-method sub">SUB</span>
-                <span class="fn-desc">Слухає Redis <code>job.created</code></span>
+                <span class="fn-desc">Redis <code>job.queue.tick</code> + interval tick (500ms)</span>
               </div>
               <div class="fn-item">
                 <span class="fn-method worker">INT</span>
-                <span class="fn-desc">Claim job: pending → in_progress (optimistic lock)</span>
+                <span class="fn-desc">Round-robin між <code>userId</code>: claim oldest <code>queued</code> → <code>in_progress</code></span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method worker">INT</span>
+                <span class="fn-desc">Ліміти: <code>MAX_CONCURRENT_CONVERSIONS</code>, <code>MAX_JOBS_PER_USER_CONCURRENT</code></span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method worker">INT</span>
+                <span class="fn-desc"><code>processClaimedJob</code> — CloudConvert / mock після claim</span>
               </div>
               <div class="fn-item">
                 <span class="fn-method pub">PUB</span>
@@ -947,7 +1117,7 @@
               <div class="fn-group-title">SSE події</div>
               <div class="fn-item">
                 <span class="fn-method sse">EVT</span>
-                <span class="fn-desc"><code>status</code> — проміжний статус (pending, in_progress)</span>
+                <span class="fn-desc"><code>status</code> — queued, in_progress</span>
               </div>
               <div class="fn-item">
                 <span class="fn-method sse">EVT</span>
@@ -990,11 +1160,19 @@
               </div>
               <div class="fn-item">
                 <span class="fn-method worker">DATA</span>
-                <span class="fn-desc">Поля: id, originalFileName, sourceFormat, targetFormat, status, cloudConvertJobId, inputFilePath, resultFileUrl, error, metadata, createdAt, updatedAt</span>
+                <span class="fn-desc">Таблиця <code>users</code> — Auth Service (email, passwordHash)</span>
               </div>
               <div class="fn-item">
                 <span class="fn-method worker">DATA</span>
-                <span class="fn-desc">Статуси: <code>pending</code> → <code>in_progress</code> → <code>done</code> | <code>failed</code></span>
+                <span class="fn-desc">Поля: id, <code>userId</code>, originalFileName, formats, status, paths, error, metadata, timestamps</span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method worker">DATA</span>
+                <span class="fn-desc">Статуси: <code>queued</code> → <code>in_progress</code> → <code>done</code> | <code>failed</code></span>
+              </div>
+              <div class="fn-item">
+                <span class="fn-method worker">DATA</span>
+                <span class="fn-desc"><code>GET /status</code> для queued: <code>queuePosition</code>, <code>jobsAhead</code></span>
               </div>
               <div class="fn-item">
                 <span class="fn-method worker">DATA</span>
@@ -1018,22 +1196,19 @@
               <div class="fn-group-title">Канали подій</div>
               <div class="fn-item">
                 <span class="fn-method pub">PUB</span>
-                <span class="fn-desc"><code>job.created</code> — API Gateway → Conversion Service</span>
+                <span class="fn-desc"><code>job.queue.tick</code> — Gateway після enqueue / batch → будить scheduler</span>
               </div>
               <div class="fn-item">
                 <span class="fn-method pub">PUB</span>
-                <span class="fn-desc"><code>job.updated</code> — Conversion / API Gateway → Notification</span>
-              </div>
-            </div>
-            <div class="fn-group">
-              <div class="fn-group-title">Rate limiting</div>
-              <div class="fn-item">
-                <span class="fn-method worker">KEY</span>
-                <span class="fn-desc"><code>ratelimit:conversions:{minute}</code> — лічильник upload-ів/хв</span>
+                <span class="fn-desc"><code>job.updated</code> — Gateway + Conversion → Notification (SSE)</span>
               </div>
             </div>
             <div class="fn-group">
               <div class="fn-group-title">Примітка</div>
+              <div class="fn-item">
+                <span class="fn-method worker">!</span>
+                <span class="fn-desc"><code>job.created</code> замінено на fair queue (PostgreSQL claim + <code>job.queue.tick</code>)</span>
+              </div>
               <div class="fn-item">
                 <span class="fn-method worker">!</span>
                 <span class="fn-desc">Pub/Sub не зберігає історію — PostgreSQL є джерелом правди</span>
@@ -1046,8 +1221,8 @@
       <div class="panel">
         <h2>Життєвий цикл job</h2>
         <div class="lifecycle" style="margin-bottom:0">
-          <div class="lc-state pending lit"><div class="lc-dot"></div><div class="lc-name">1. pending</div><div style="font-size:0.6rem;color:var(--muted);margin-top:4px">POST /conversions</div></div>
-          <div class="lc-state in_progress"><div class="lc-dot"></div><div class="lc-name">2. in_progress</div><div style="font-size:0.6rem;color:var(--muted);margin-top:4px">Conversion worker</div></div>
+          <div class="lc-state queued lit"><div class="lc-dot"></div><div class="lc-name">1. queued</div><div style="font-size:0.6rem;color:var(--muted);margin-top:4px">POST /conversions</div></div>
+          <div class="lc-state in_progress"><div class="lc-dot"></div><div class="lc-name">2. in_progress</div><div style="font-size:0.6rem;color:var(--muted);margin-top:4px">Scheduler claim + CloudConvert</div></div>
           <div class="lc-state done"><div class="lc-dot"></div><div class="lc-name">3. done</div><div style="font-size:0.6rem;color:var(--muted);margin-top:4px">GET /result</div></div>
           <div class="lc-state failed"><div class="lc-dot"></div><div class="lc-name">failed</div><div style="font-size:0.6rem;color:var(--muted);margin-top:4px">cancel / CloudConvert error</div></div>
         </div>
@@ -1057,13 +1232,70 @@
 
   <script>
     const API_BASE = window.location.origin;
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => document.querySelectorAll(s);
+
+    const PDF_TARGETS = [
+      { format: 'txt', label: 'PDF → TXT (cheapest)', tier: 'cheapest' },
+      { format: 'html', label: 'PDF → HTML (cheapest)', tier: 'cheapest' },
+      { format: 'docx', label: 'PDF → DOCX', tier: 'standard' },
+      { format: 'doc', label: 'PDF → DOC', tier: 'standard' },
+      { format: 'rtf', label: 'PDF → RTF', tier: 'standard' },
+      { format: 'odt', label: 'PDF → ODT', tier: 'standard' },
+      { format: 'epub', label: 'PDF → EPUB', tier: 'standard' },
+      { format: 'csv', label: 'PDF → CSV (tables)', tier: 'standard' },
+      { format: 'xlsx', label: 'PDF → XLSX (tables)', tier: 'standard' },
+      { format: 'jpg', label: 'PDF → JPG', tier: 'image' },
+      { format: 'png', label: 'PDF → PNG', tier: 'image' },
+    ];
+    const GENERIC_TARGETS = [
+      { format: 'pdf', label: '→ PDF' },
+      { format: 'docx', label: '→ DOCX' },
+      { format: 'png', label: '→ PNG' },
+      { format: 'jpg', label: '→ JPG' },
+    ];
+
+    function fileExt(name) {
+      const p = name.lastIndexOf('.');
+      return p >= 0 ? name.slice(p + 1).toLowerCase() : '';
+    }
+
+    function populateTargetFormats(sourceExt) {
+      const sel = $('#targetFormat');
+      const hint = $('#formatHint');
+      sel.innerHTML = '';
+      const isPdf = sourceExt === 'pdf';
+      const list = isPdf ? PDF_TARGETS : GENERIC_TARGETS;
+
+      if (isPdf) {
+        hint.textContent = 'CloudConvert: 1 Job ≈ 1 credit (~$0.008). TXT/HTML — найдешевші за складністю.';
+      } else {
+        hint.textContent = sourceExt
+          ? `Конвертація ${sourceExt} → … (generic). Завантаж PDF для повного списку PDF→*.`
+          : 'Обери файл — список форматів підлаштується під розширення.';
+      }
+
+      list.forEach((t) => {
+        const opt = document.createElement('option');
+        opt.value = t.format;
+        opt.textContent = t.label || t.format;
+        sel.appendChild(opt);
+      });
+    }
+
+    function onFileInputChange() {
+      const f = $('#file').files[0] || $('#batchFiles').files[0];
+      populateTargetFormats(f ? fileExt(f.name) : '');
+    }
+
+    $('#file').addEventListener('change', onFileInputChange);
+    $('#batchFiles').addEventListener('change', onFileInputChange);
+    populateTargetFormats('');
     const STEPS = ['upload','db','redis-created','convert','cloudconvert','redis-updated','sse','result'];
     const STEP_PROGRESS = { upload:12, db:25, 'redis-created':37, convert:50, cloudconvert:62, 'redis-updated':75, sse:87, result:100 };
 
     let pollTimer = null, sseSource = null;
-
-    const $ = (s) => document.querySelector(s);
-    const $$ = (s) => document.querySelectorAll(s);
+    let authToken = localStorage.getItem('accessToken') || '';
 
     function log(msg, type = '') {
       const el = document.createElement('div');
@@ -1153,7 +1385,7 @@
     }
 
     function renderStatus(status, jobId) {
-      const icons = { idle:'○', pending:'◐', in_progress:'◑', done:'●', failed:'✕' };
+      const icons = { idle:'○', queued:'◐', in_progress:'◑', done:'●', failed:'✕' };
       $('#statusArea').innerHTML = `<span class="status-badge ${status}">${icons[status]||''} ${status}</span>`;
       if (jobId) $('#jobIdDisplay').textContent = jobId;
       if (status && status !== 'idle') setLifecycle(status);
@@ -1171,20 +1403,252 @@
       }
     }
 
+    function authHeaders() {
+      return authToken ? { Authorization: `Bearer ${authToken}` } : {};
+    }
+
+    function parseApiError(data, status) {
+      if (!data) return `Помилка сервера (${status || '?'})`;
+      const msg = data.message;
+      if (Array.isArray(msg)) return msg.join('. ');
+      if (typeof msg === 'string' && msg.trim()) return msg;
+      if (typeof data.error === 'string') return data.error;
+      return `Помилка (${status || '?'})`;
+    }
+
+    function authErrorHint(status, path) {
+      if (status === 401 && path === 'login') return 'Перевір email і пароль (мін. 6 символів).';
+      if (status === 401) return 'Потрібна авторизація. Увійдіть або зареєструйтесь.';
+      if (status === 409) return 'Спробуй увійти або використай інший email.';
+      if (status === 400) return 'Перевір формат email і довжину пароля (≥6).';
+      if (status === 503) return 'Auth Service :3003 недоступний. Перевір docker compose ps.';
+      return '';
+    }
+
+    function showAuthError(message, options = {}) {
+      const el = $('#authError');
+      if (!el) return;
+      el.classList.remove('success');
+      el.classList.add('show');
+      el.textContent = message;
+      if (options.success) {
+        el.classList.add('success');
+      }
+    }
+
+    function clearAuthError() {
+      const el = $('#authError');
+      if (!el) return;
+      el.classList.remove('show', 'success');
+      el.textContent = '';
+    }
+
+    function showConversionError(message) {
+      const el = $('#conversionError');
+      if (!el) return;
+      el.classList.add('show');
+      el.textContent = message;
+    }
+
+    function clearConversionError() {
+      const el = $('#conversionError');
+      if (!el) return;
+      el.classList.remove('show');
+      el.textContent = '';
+    }
+
+    function resultDownloadUrl(jobId, rawUrl) {
+      const base = rawUrl || `${API_BASE}/conversions/${jobId}/result`;
+      if (!authToken) return base;
+      const u = new URL(base, window.location.origin);
+      u.searchParams.set('access_token', authToken);
+      return u.toString();
+    }
+
+    function showDownloadLink(jobId, downloadUrl) {
+      const link = $('#downloadLink');
+      link.dataset.jobId = jobId;
+      link.href = resultDownloadUrl(jobId, downloadUrl);
+      link.style.display = 'inline-block';
+    }
+
+    async function downloadResult(jobId, url) {
+      const target = url || `${API_BASE}/conversions/${jobId}/result`;
+      try {
+        const res = await fetch(target, { headers: authHeaders() });
+        let data = {};
+        try { data = await res.json(); } catch { data = {}; }
+        if (!res.ok) {
+          const msg = parseApiError(data, res.status);
+          if (res.status === 401) {
+            showConversionError(`${msg} Увійдіть знову в «Акаунт».`);
+            showAuthError('Токен недійсний — увійдіть для завантаження результату.');
+          } else {
+            showConversionError(`Завантаження: ${msg}`);
+          }
+          return;
+        }
+        const blob = await res.blob();
+        const cd = res.headers.get('content-disposition') || '';
+        const m = cd.match(/filename="([^"]+)"/);
+        const filename = m ? m[1] : `result-${jobId}`;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        log('✓ Результат завантажено', 'success');
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : 'Помилка завантаження';
+        showConversionError(msg);
+        log('Download: ' + msg, 'error');
+      }
+    }
+
+    function updateAuthUi() {
+      const loggedIn = !!authToken;
+      $('#authLoggedOut').style.display = loggedIn ? 'none' : 'block';
+      $('#authLoggedIn').style.display = loggedIn ? 'block' : 'none';
+      $('#authHint').textContent = loggedIn
+        ? 'JWT від Auth :3003 (через proxy :3000) → fair queue userId'
+        : '⚠️ Спочатку увійдіть — без JWT upload і download не працюють (AUTH_REQUIRED=true)';
+    }
+
+    async function refreshAuthMe() {
+      if (!authToken) {
+        updateAuthUi();
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/auth/me`, { headers: authHeaders() });
+        if (!res.ok) throw new Error('session expired');
+        const data = await res.json();
+        $('#authUserEmail').textContent = data.email || data.userId;
+        updateAuthUi();
+      } catch {
+        authToken = '';
+        localStorage.removeItem('accessToken');
+        updateAuthUi();
+        showAuthError('Сесія закінчилась або токен недійсний. Увійдіть знову.');
+      }
+    }
+
+    async function authAction(path) {
+      const email = $('#authEmail').value.trim();
+      const password = $('#authPassword').value;
+      clearAuthError();
+      clearConversionError();
+
+      if (!email || !password) {
+        showAuthError('Введіть email і пароль.');
+        return;
+      }
+      if (password.length < 6) {
+        showAuthError('Пароль має бути не менше 6 символів.');
+        return;
+      }
+
+      const loginBtn = $('#loginBtn');
+      const registerBtn = $('#registerBtn');
+      loginBtn.disabled = true;
+      registerBtn.disabled = true;
+
+      try {
+        setNode('node-client', 'active');
+        setNode('node-api', 'active');
+        setEdge('edge-client-api', 'active');
+        setEdge('edge-api-auth', 'active');
+        showActivity('🔐 Auth proxy → :3003');
+
+        const res = await fetch(`${API_BASE}/auth/${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+
+        let data = {};
+        try {
+          data = await res.json();
+        } catch {
+          data = {};
+        }
+
+        if (!res.ok) {
+          const base = parseApiError(data, res.status);
+          const hint = authErrorHint(res.status, path);
+          throw new Error(hint ? `${base} ${hint}` : base);
+        }
+
+        if (!data.accessToken) {
+          throw new Error('Сервер не повернув accessToken.');
+        }
+
+        setNode('node-auth', 'active');
+        setEdge('edge-auth-db', 'active');
+        setNode('node-db', 'active');
+
+        authToken = data.accessToken;
+        localStorage.setItem('accessToken', authToken);
+        $('#authUserEmail').textContent = data.email || email;
+        updateAuthUi();
+
+        setNode('node-client', 'done');
+        setNode('node-api', 'done');
+        setNode('node-auth', 'done');
+        setEdge('edge-client-api', 'done');
+        setEdge('edge-api-auth', 'done');
+        setEdge('edge-auth-db', 'done');
+        showActivity('✓ JWT отримано', true);
+
+        const okMsg = path === 'login'
+          ? `✓ Увійшли як ${data.email || email}`
+          : `✓ Акаунт створено: ${data.email || email}`;
+        showAuthError(okMsg, { success: true });
+        log(okMsg, 'success');
+      } catch (e) {
+        setNode('node-api', 'error');
+        setNode('node-auth', 'error');
+        hideActivity();
+        const msg = e instanceof Error ? e.message : 'Помилка авторизації';
+        showAuthError(msg);
+        log('Auth: ' + msg, 'error');
+      } finally {
+        loginBtn.disabled = false;
+        registerBtn.disabled = false;
+      }
+    }
+
+    $('#loginBtn').addEventListener('click', () => { void authAction('login'); });
+    $('#registerBtn').addEventListener('click', () => { void authAction('register'); });
+    $('#authEmail').addEventListener('input', clearAuthError);
+    $('#authPassword').addEventListener('input', clearAuthError);
+    $('#logoutBtn').addEventListener('click', () => {
+      authToken = '';
+      localStorage.removeItem('accessToken');
+      clearAuthError();
+      clearConversionError();
+      updateAuthUi();
+      log('Вийшли з акаунту');
+    });
+
     function connectSSE(jobId) {
       if (sseSource) sseSource.close();
-      sseSource = new EventSource(`${API_BASE}/conversions/${jobId}/events`);
+      const tokenParam = authToken ? `?access_token=${encodeURIComponent(authToken)}` : '';
+      sseSource = new EventSource(`${API_BASE}/conversions/${jobId}/events${tokenParam}`);
 
       sseSource.addEventListener('status', (e) => {
         const d = JSON.parse(e.data);
         setStep('sse', 'active');
         setStep('redis-updated', 'done');
         setNode('node-notif', 'active');
+        setNode('node-api', 'active');
         setNode('node-redis', 'active');
         setEdge('edge-redis-notif', 'active');
-        setEdge('edge-notif-client', 'active');
-        showActivity('🔔 SSE → клієнт');
-        flyPacket('packet-notif-client', 'edge-notif-client', 1200);
+        setEdge('edge-api-notif', 'active');
+        setEdge('edge-client-sse', 'active');
+        setEdge('edge-notif-sse-back', 'active');
+        showActivity('🔔 SSE proxy :3000 → браузер');
+        flyPacket('packet-notif-client', 'edge-notif-sse-back', 1200);
         renderStatus(d.status, jobId);
       });
 
@@ -1194,14 +1658,22 @@
         setStep('result', 'done');
         setNode('node-notif', 'done');
         setEdge('edge-redis-notif', 'done');
-        setEdge('edge-notif-client', 'done');
+        setEdge('edge-api-notif', 'done');
+        setEdge('edge-client-sse', 'done');
+        setEdge('edge-notif-sse-back', 'done');
         showActivity('✓ Готово!', true);
         renderStatus('done', jobId);
-        if (d.downloadUrl) { $('#downloadLink').href = d.downloadUrl; $('#downloadLink').style.display = 'inline-block'; }
+        if (d.downloadUrl) showDownloadLink(jobId, d.downloadUrl);
         sseSource.close();
       });
 
       sseSource.addEventListener('failed', (e) => {
+        let errMsg = 'Конвертація не вдалась';
+        try {
+          const d = JSON.parse(e.data);
+          if (d.error) errMsg = d.error;
+        } catch { /* ignore */ }
+        showConversionError(errMsg);
         renderStatus('failed', jobId);
         setNode('node-conv', 'error');
         sseSource.close();
@@ -1212,15 +1684,28 @@
 
     async function pollStatus(jobId) {
       try {
-        const res = await fetch(`${API_BASE}/conversions/${jobId}/status`);
-        const d = await res.json();
+        const res = await fetch(`${API_BASE}/conversions/${jobId}/status`, {
+          headers: authHeaders(),
+        });
+        let d = {};
+        try { d = await res.json(); } catch { d = {}; }
+        if (!res.ok) {
+          const msg = parseApiError(d, res.status);
+          if (res.status === 401) {
+            showAuthError('Сесія закінчилась. Увійдіть знову.');
+          }
+          showConversionError(msg);
+          clearInterval(pollTimer);
+          return;
+        }
         renderStatus(d.status, jobId);
 
-        if (d.status === 'pending') {
+        if (d.status === 'queued') {
           setStep('convert', 'active');
           setNode('node-conv', 'active');
           setEdge('edge-redis-conv', 'active');
-          showActivity('⚙️ Conversion слухає Redis');
+          const pos = d.queuePosition ? ` (#${d.queuePosition})` : '';
+          showActivity(`⏳ В черзі${pos} — fair round-robin`);
         }
         if (d.status === 'in_progress') {
           setStep('convert', 'done');
@@ -1229,9 +1714,11 @@
           setNode('node-cc', 'active');
           setNode('node-db', 'active');
           setEdge('edge-redis-conv', 'done');
+          setEdge('edge-conv-db-claim', 'done');
           setEdge('edge-conv-cc', 'active');
           setEdge('edge-conv-db', 'active');
-          showActivity('☁️ CloudConvert працює');
+          showActivity('☁️ Scheduler claim → CloudConvert');
+          flyPacket('packet-conv-db-claim', 'edge-conv-db-claim', 600);
           flyPacket('packet-conv-cc', 'edge-conv-cc', 800);
         }
         if (d.status === 'done') {
@@ -1250,23 +1737,41 @@
             setEdge('edge-conv-redis-up', 'done');
           });
           const url = d.downloadUrl || `${API_BASE}/conversions/${jobId}/result`;
-          $('#downloadLink').href = url;
-          $('#downloadLink').style.display = 'inline-block';
+          showDownloadLink(jobId, url);
         }
         if (d.status === 'failed') {
           clearInterval(pollTimer);
           setNode('node-conv', 'error');
           setStep('cloudconvert', 'error');
+          showConversionError(d.error || d.message || 'Конвертація не вдалась');
         }
       } catch (_) {}
+    }
+
+    $('#downloadLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      const jobId = $('#downloadLink').dataset.jobId;
+      if (!jobId) return;
+      void downloadResult(jobId, $('#downloadLink').href);
+    });
+
+    function userHeaders() {
+      return authHeaders();
     }
 
     $('#submitBtn').addEventListener('click', async () => {
       const file = $('#file').files[0];
       if (!file) return;
 
+      if (!authToken) {
+        showAuthError('Спочатку увійдіть або зареєструйтесь.');
+        showConversionError('Upload потребує JWT (AUTH_REQUIRED=true).');
+        return;
+      }
+
       resetAll();
       $('#downloadLink').style.display = 'none';
+      clearConversionError();
       $('#submitBtn').disabled = true;
       $('#eventLog').innerHTML = '';
 
@@ -1283,9 +1788,26 @@
       flyPacket('packet-client-api', 'edge-client-api', 700);
 
       try {
-        const res = await fetch(`${API_BASE}/conversions`, { method: 'POST', body: form });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message);
+        const res = await fetch(`${API_BASE}/conversions`, {
+          method: 'POST',
+          body: form,
+          headers: userHeaders(),
+        });
+        let data = {};
+        try { data = await res.json(); } catch { data = {}; }
+        if (!res.ok) {
+          const msg = parseApiError(data, res.status);
+          if (res.status === 401) {
+            showConversionError(`${msg} Увійдіть у блоці «Акаунт» вище.`);
+            showAuthError('Потрібен JWT. Увійдіть або зареєструйтесь.');
+          } else if (res.status === 403) {
+            showConversionError(`${msg} Цей job належить іншому користувачу.`);
+          } else {
+            showConversionError(msg);
+          }
+          throw new Error(msg);
+        }
+        clearConversionError();
 
         setStep('upload', 'done');
         setEdge('edge-client-api', 'done');
@@ -1295,7 +1817,7 @@
         setStep('db', 'active');
         setNode('node-db', 'active');
         setEdge('edge-api-db', 'active');
-        showActivity('🗄 INSERT job');
+        showActivity('🗄 INSERT queued + userId');
         flyPacket('packet-api-db', 'edge-api-db', 600, async () => {
           setStep('db', 'done');
           setEdge('edge-api-db', 'done');
@@ -1304,7 +1826,7 @@
           setStep('redis-created', 'active');
           setNode('node-redis', 'active');
           setEdge('edge-api-redis', 'active');
-          showActivity('📡 publish job.created');
+          showActivity('📡 queue.tick + job.updated(queued)');
           flyPacket('packet-api-redis', 'edge-api-redis', 700, () => {
             setStep('redis-created', 'done');
             setEdge('edge-api-redis', 'done');
@@ -1326,10 +1848,65 @@
       }
     });
 
+    $('#batchBtn').addEventListener('click', async () => {
+      const files = $('#batchFiles').files;
+      if (!files.length) return;
+
+      if (!authToken) {
+        showAuthError('Спочатку увійдіть або зареєструйтесь.');
+        showConversionError('Batch upload потребує JWT.');
+        return;
+      }
+
+      resetAll();
+      $('#downloadLink').style.display = 'none';
+      clearConversionError();
+      $('#batchBtn').disabled = true;
+      $('#eventLog').innerHTML = '';
+      log(`Batch upload: ${files.length} файл(ів)...`);
+
+      const form = new FormData();
+      for (const f of files) form.append('files', f);
+      form.append('targetFormat', $('#targetFormat').value);
+
+      try {
+        const res = await fetch(`${API_BASE}/conversions/batch`, {
+          method: 'POST',
+          body: form,
+          headers: userHeaders(),
+        });
+        let data = {};
+        try { data = await res.json(); } catch { data = {}; }
+        if (!res.ok) {
+          const msg = parseApiError(data, res.status);
+          if (res.status === 401) {
+            showConversionError(`${msg} Увійдіть у блоці «Акаунт».`);
+            showAuthError('Потрібен JWT для batch upload.');
+          } else {
+            showConversionError(msg);
+          }
+          throw new Error(msg);
+        }
+        clearConversionError();
+
+        log(`✓ Прийнято ${data.accepted} job(s) у fair queue`, 'success');
+        renderStatus('queued', data.jobs?.[0]?.jobId || '');
+        if (data.jobs?.[0]?.jobId) {
+          connectSSE(data.jobs[0].jobId);
+          pollTimer = setInterval(() => pollStatus(data.jobs[0].jobId), 1500);
+          pollStatus(data.jobs[0].jobId);
+        }
+      } catch (err) {
+        log('Помилка batch: ' + err.message, 'error');
+      } finally {
+        $('#batchBtn').disabled = false;
+      }
+    });
+
     /* ── Tabs ── */
     const TAB_SUBTITLES = {
-      demo: 'Завантаж файл → дивись, як дані рухаються між сервісами',
-      architecture: 'Повна схема системи з усіма endpoint-ами та функціями',
+      demo: 'JWT + fair queue + SSE proxy — live flow між сервісами',
+      architecture: '4 мікросервіси: Auth :3003, Gateway proxy, fair queue, SSE',
     };
 
     $$('.tab-btn').forEach(btn => {
@@ -1347,6 +1924,7 @@
     checkHealth();
     setInterval(checkHealth, 15000);
     renderStatus('idle');
+    refreshAuthMe();
   </script>
 </body>
 </html>

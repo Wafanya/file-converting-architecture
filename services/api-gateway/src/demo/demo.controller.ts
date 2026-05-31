@@ -18,6 +18,14 @@ export class DemoController {
         url: 'http://localhost:3000/health',
       },
       {
+        id: 'auth-service',
+        name: 'Auth Service',
+        port: 3003,
+        url:
+          process.env.AUTH_SERVICE_URL ??
+          'http://auth-service:3003/health',
+      },
+      {
         id: 'conversion-service',
         name: 'Conversion Service',
         port: 3001,

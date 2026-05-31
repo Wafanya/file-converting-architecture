@@ -72,7 +72,8 @@ export class CloudConvertService {
     targetFormat: string,
     outputPath: string,
   ): Promise<string> {
-    const job = await this.createJob(apiKey, targetFormat);
+    const sourceFormat = this.inferSourceFormat(inputPath);
+    const job = await this.createCloudConvertJob(apiKey, targetFormat, sourceFormat);
     const importTask = job.tasks.find((task) => task.operation === 'import/upload');
     if (!importTask) {
       throw new Error('CloudConvert import task was not created');
@@ -109,7 +110,20 @@ export class CloudConvertService {
     return `mock-cc-${Date.now()}`;
   }
 
-  private async createJob(apiKey: string, targetFormat: string): Promise<CloudConvertJob> {
+  private async createCloudConvertJob(
+    apiKey: string,
+    targetFormat: string,
+    sourceFormat?: string,
+  ): Promise<CloudConvertJob> {
+    const convertTask: Record<string, string> = {
+      operation: 'convert',
+      input: 'import-file',
+      output_format: targetFormat,
+    };
+    if (sourceFormat) {
+      convertTask.input_format = sourceFormat;
+    }
+
     const response = await fetch(`${this.apiBase}/jobs`, {
       method: 'POST',
       headers: {
@@ -119,11 +133,7 @@ export class CloudConvertService {
       body: JSON.stringify({
         tasks: {
           'import-file': { operation: 'import/upload' },
-          convert: {
-            operation: 'convert',
-            input: 'import-file',
-            output_format: targetFormat,
-          },
+          convert: convertTask,
           'export-file': {
             operation: 'export/url',
             input: 'convert',
@@ -134,6 +144,13 @@ export class CloudConvertService {
 
     if (!response.ok) {
       const body = await response.text();
+      if (body.includes('UNAUTHENTICATED')) {
+        throw new Error(
+          'CloudConvert API key rejected (UNAUTHENTICATED). ' +
+            'Generate a new key at https://cloudconvert.com/dashboard/api/v2/keys ' +
+            'or set CLOUDCONVERT_MOCK=true in .env for local demo without credits.',
+        );
+      }
       throw new Error(`CloudConvert job creation failed: ${body}`);
     }
 
@@ -221,6 +238,11 @@ export class CloudConvertService {
       throw new Error(`CloudConvert result download failed with ${response.status}`);
     }
     return Buffer.from(await response.arrayBuffer());
+  }
+
+  private inferSourceFormat(inputPath: string): string {
+    const ext = basename(inputPath).split('.').pop()?.toLowerCase();
+    return ext || 'bin';
   }
 
   private sleep(ms: number) {

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module';
 import { ConversionsModule } from './conversions/conversions.module';
 import { DemoModule } from './demo/demo.module';
 import { HealthModule } from './health/health.module';
@@ -15,6 +16,7 @@ import { ConversionJob } from './conversions/entities/conversion-job.entity';
       synchronize: true,
     }),
     RedisModule,
+    AuthModule,
     HealthModule,
     ConversionsModule,
     DemoModule,

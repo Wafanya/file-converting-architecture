@@ -6,12 +6,15 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export type JobStatus = 'pending' | 'in_progress' | 'done' | 'failed';
+export type JobStatus = 'queued' | 'in_progress' | 'done' | 'failed';
 
 @Entity('conversion_jobs')
 export class ConversionJob {
   @PrimaryColumn('uuid')
   id!: string;
+
+  @Column({ name: 'user_id', default: 'anonymous' })
+  userId!: string;
 
   @Column()
   originalFileName!: string;

@@ -5,7 +5,7 @@ export class CreateConversionDto {
   @IsNotEmpty()
   targetFormat!: string;
 
-  /** Optional JSON string, e.g. {"userId":"u1","label":"contract"} */
+  /** Optional JSON string, e.g. {"label":"contract"} */
   @IsOptional()
   @IsString()
   metadata?: string;

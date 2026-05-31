@@ -8,14 +8,20 @@ import {
   Post,
   Res,
   UploadedFile,
+  UploadedFiles,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import { AuthUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { JwtOrAnonymousGuard } from '../auth/jwt-or-anonymous.guard';
 import { ConversionsService } from './conversions.service';
 import { CreateConversionDto } from './dto/create-conversion.dto';
 
 @Controller('conversions')
+@UseGuards(JwtOrAnonymousGuard)
 export class ConversionsController {
   private readonly notificationBase =
     process.env.NOTIFICATION_SERVICE_URL?.replace(/\/health$/, '') ??
@@ -24,8 +30,8 @@ export class ConversionsController {
   constructor(private readonly conversionsService: ConversionsService) {}
 
   @Get()
-  listJobs() {
-    return this.conversionsService.listJobs();
+  listJobs(@CurrentUser() user: AuthUser) {
+    return this.conversionsService.listJobs(user.userId);
   }
 
   @Post()
@@ -33,6 +39,7 @@ export class ConversionsController {
   async createConversion(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateConversionDto,
+    @CurrentUser() user: AuthUser,
   ) {
     if (!file) {
       throw new BadRequestException('file is required');
@@ -41,28 +48,60 @@ export class ConversionsController {
     const job = await this.conversionsService.createJob(
       file,
       dto.targetFormat,
+      user.userId,
+      dto.metadata,
+    );
+
+    const status = await this.conversionsService.getJobStatus(job.id, user.userId);
+    return {
+      jobId: job.id,
+      status: job.status,
+      userId: job.userId,
+      ...('queuePosition' in status ? { queuePosition: status.queuePosition, message: status.message } : {}),
+    };
+  }
+
+  /** Upload up to 50 files at once — all accepted into fair queue, no per-file 429. */
+  @Post('batch')
+  @UseInterceptors(FilesInterceptor('files', 50))
+  async createBatch(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body() dto: CreateConversionDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const jobs = await this.conversionsService.createBatchJobs(
+      files,
+      dto.targetFormat,
+      user.userId,
       dto.metadata,
     );
 
     return {
-      jobId: job.id,
-      status: job.status,
+      userId: user.userId,
+      accepted: jobs.length,
+      message: `${jobs.length} file(s) accepted and queued for fair processing`,
+      jobs: jobs.map((j) => ({ jobId: j.id, status: j.status })),
     };
   }
 
   @Get(':jobId/status')
-  getStatus(@Param('jobId') jobId: string) {
-    return this.conversionsService.getJobStatus(jobId);
+  getStatus(@Param('jobId') jobId: string, @CurrentUser() user: AuthUser) {
+    return this.conversionsService.getJobStatus(jobId, user.userId);
   }
 
   @Get(':jobId/result')
-  getResult(@Param('jobId') jobId: string) {
-    return this.conversionsService.getJobResult(jobId);
+  getResult(@Param('jobId') jobId: string, @CurrentUser() user: AuthUser) {
+    return this.conversionsService.getJobResult(jobId, user.userId);
   }
 
-  /** SSE proxy — homework examples use localhost:3000 */
   @Get(':jobId/events')
-  async proxyEvents(@Param('jobId') jobId: string, @Res() res: Response) {
+  async proxyEvents(
+    @Param('jobId') jobId: string,
+    @CurrentUser() user: AuthUser,
+    @Res() res: Response,
+  ) {
+    await this.conversionsService.assertJobAccess(jobId, user.userId);
+
     const upstreamUrl = `${this.notificationBase}/conversions/${jobId}/events`;
 
     res.setHeader('Content-Type', 'text/event-stream');
@@ -97,17 +136,17 @@ export class ConversionsController {
   }
 
   @Post(':jobId/cancel')
-  cancelJob(@Param('jobId') jobId: string) {
-    return this.conversionsService.cancelJob(jobId);
+  cancelJob(@Param('jobId') jobId: string, @CurrentUser() user: AuthUser) {
+    return this.conversionsService.cancelJob(jobId, user.userId);
   }
 
   @Delete(':jobId')
-  deleteJob(@Param('jobId') jobId: string) {
-    return this.conversionsService.cancelJob(jobId);
+  deleteJob(@Param('jobId') jobId: string, @CurrentUser() user: AuthUser) {
+    return this.conversionsService.cancelJob(jobId, user.userId);
   }
 
   @Get(':jobId')
-  getJob(@Param('jobId') jobId: string) {
-    return this.conversionsService.getJobDetail(jobId);
+  getJob(@Param('jobId') jobId: string, @CurrentUser() user: AuthUser) {
+    return this.conversionsService.getJobDetail(jobId, user.userId);
   }
 }

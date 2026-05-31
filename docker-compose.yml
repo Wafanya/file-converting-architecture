@@ -37,14 +37,35 @@ services:
       API_PUBLIC_URL: http://localhost:3000
       CONVERSION_SERVICE_URL: http://conversion-service:3001/health
       NOTIFICATION_SERVICE_URL: http://notification-service:3002/health
-      MAX_CONCURRENT_CONVERSIONS: ${MAX_CONCURRENT_CONVERSIONS:-30}
-      MAX_CONVERSIONS_PER_MINUTE: ${MAX_CONVERSIONS_PER_MINUTE:-30}
+      AUTH_SERVICE_URL: http://auth-service:3003/health
+      MAX_QUEUED_JOBS_PER_USER: ${MAX_QUEUED_JOBS_PER_USER:-100}
+      MAX_QUEUED_JOBS_TOTAL: ${MAX_QUEUED_JOBS_TOTAL:-500}
+      MAX_BATCH_UPLOAD_SIZE: ${MAX_BATCH_UPLOAD_SIZE:-50}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-me}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      AUTH_REQUIRED: ${AUTH_REQUIRED:-true}
     volumes:
       - ./uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+
+  auth-service:
+    build: ./services/auth-service
+    ports:
+      - '3003:3003'
+    environment:
+      PORT: 3003
+      SERVICE_NAME: auth-service
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/conversions
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-me}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+    depends_on:
+      postgres:
         condition: service_healthy
 
   conversion-service:
@@ -61,6 +82,9 @@ services:
       CLOUDCONVERT_API_KEY: ${CLOUDCONVERT_API_KEY}
       CLOUDCONVERT_MOCK: ${CLOUDCONVERT_MOCK:-true}
       CLOUDCONVERT_MAX_RETRIES: ${CLOUDCONVERT_MAX_RETRIES:-3}
+      MAX_CONCURRENT_CONVERSIONS: ${MAX_CONCURRENT_CONVERSIONS:-5}
+      MAX_JOBS_PER_USER_CONCURRENT: ${MAX_JOBS_PER_USER_CONCURRENT:-2}
+      FAIR_QUEUE_INTERVAL_MS: ${FAIR_QUEUE_INTERVAL_MS:-500}
     volumes:
       - ./uploads:/app/uploads
     depends_on:
